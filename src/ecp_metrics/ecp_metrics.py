@@ -74,7 +74,7 @@ def loaded_roads(config):
     for format in output_formats:
         write_geodf_to_format(daily, odir / (tp_to_ofile_root['Daily'] + format))
 
-def loaded_transit(conifg):
+def loaded_transit(config):
     idir = Path(config['loaded_transit']['idir'])
     odir = Path(config['loaded_transit']['odir'])
     timeperiods = config['timeperiods']
@@ -124,7 +124,7 @@ def loaded_transit(conifg):
         .groupby(daily_info_columns,as_index=False)[daily_sum_columns]
         .sum()
     )
-    daily = add_geometry(
+    daily = add_trn_geometry(
         trn=daily,
         nodes=nodes,
         crs='epsg:2227'

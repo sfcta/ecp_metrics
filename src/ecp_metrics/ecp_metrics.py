@@ -74,7 +74,7 @@ def loaded_roads(config):
     for format in output_formats:
         write_geodf_to_format(daily, odir / (tp_to_ofile_root['Daily'] + format))
 
-def loaded_transit(conifg):
+def loaded_transit(config):
     idir = Path(config['loaded_transit']['idir'])
     odir = Path(config['loaded_transit']['odir'])
     timeperiods = config['timeperiods']
@@ -124,7 +124,7 @@ def loaded_transit(conifg):
         .groupby(daily_info_columns,as_index=False)[daily_sum_columns]
         .sum()
     )
-    daily = add_geometry(
+    daily = add_trn_geometry(
         trn=daily,
         nodes=nodes,
         crs='epsg:2227'
@@ -156,22 +156,73 @@ def get_od_trips(idir, timeperiods, mode_num_to_name, tp_to_ifile):
 
 def get_od_table_data(trips, timeperiods):
     table_data = {}
+    trips = trips.copy()
+
+    vehicle_modes = ['DA', 'SR2', 'SR3', 'TNC', 'COM', 'TRK']
+    person_modes = ['DA', 'SR2', 'SR3', 'TNC',
+                    'WALK', 'BIKE', 'TRANSIT']
+
+    # Occupancy factors
+    occupancy = {
+        'SR2': 2,
+        'SR2_TOLL': 2,
+        'SR2_PAID': 2,
+        'SR3': 1 / 0.2857,
+        'SR3_TOLL': 1 / 0.2857,
+        'SR3_PAID': 1 / 0.2857,
+        'TNC2': 2,
+        'TNC3': 1 / 0.2857,
+        'TAXI': 1
+    }
+
+    # Convert vehicle trips to person trips
+    # All other modes have an occupancy factor of 1
+    trips['person_trips'] = (
+        trips['trips'] *
+        trips['mode'].map(occupancy).fillna(1)
+    )
+
+    # Define table names and corresponding modes
+    table_modes = {
+        'Total Vehicle Trips': vehicle_modes,
+        'DA Vehicle Trips': ['DA'],
+        'SR2 Vehicle Trips': ['SR2'],
+        'SR3 Vehicle Trips': ['SR3'],
+        'TNC Vehicle Trips': ['TNC'],
+        'COM Vehicle Trips': ['COM'],
+        'TRK Vehicle Trips': ['TRK'],
+        'Walk Trips': ['WALK'],
+        'Bike Trips': ['BIKE'],
+        'Transit Trips': ['TRANSIT'],
+        'Total Person Trips': person_modes
+    }
+
     for tp in ['Daily'] + timeperiods:
         table_data[tp] = {}
-        for mode in ['Total','DA','SR2','SR3','TNC','COM','TRK']:
-            table_name = f'{tp} {mode} Vehicle Trips'
-            tp_cond = pd.Series(index=trips.index, data=True)
-            mode_cond = pd.Series(index=trips.index, data=True)
-            if tp != 'Daily':
-                tp_cond = trips['timeperiod'].eq(tp)
-            if mode != 'Total':
-                mode_cond = trips['mode_simple'].eq(mode)
+
+        tp_cond = pd.Series(index=trips.index, data=True)
+
+        if tp != 'Daily':
+            tp_cond = trips['timeperiod'].eq(tp)
+
+        for table_suffix, modes in table_modes.items():
+            table_name = f'{tp} {table_suffix}'
+
+            mode_cond = trips['mode_simple'].isin(modes)
+
+            value_col = (
+                'person_trips'
+                if table_suffix == 'Total Person Trips'
+                else 'trips'
+            )
+
             df = trips.loc[tp_cond & mode_cond].pivot_table(
-                index=['odist','odistname'],
-                columns=['ddist','ddistname'],
-                values='trips',
+                index=['odist', 'odistname'],
+                columns=['ddist', 'ddistname'],
+                values=value_col,
                 aggfunc='sum'
             )
+
             table_data[tp][table_name] = df
 
     return table_data

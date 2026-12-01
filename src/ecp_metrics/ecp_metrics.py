@@ -1,11 +1,16 @@
-import sys, argparse, tomllib, h5py
+import argparse
+import sys
+import tomllib
 from pathlib import Path
+
+import geopandas as gpd
+import h5py
 import numpy as np
 import pandas as pd
-import geopandas as gpd
 from shapely.geometry import LineString
 
 from .utils import write_geodf_to_format, write_to_excel
+
 
 def add_trn_dwell(trn, cap, complex_modes, tp_hours):
     trn['vehiclesPerPeriod'] = trn['FREQ'].map(lambda x: tp_hours*60.0/x)
@@ -98,7 +103,7 @@ def loaded_transit(config):
         
         f = f.loc[f['MODE'].ge(11)]
         if len(f.loc[~f['A'].isin(nodes['N'])]) > 0:
-            raise Exception('some nodes not found')
+            raise Exception('some nodes not found')  # noqa: TRY002
 
         daily_dfs.append(f[daily_info_columns + daily_sum_columns])
         # dwell and moving time
@@ -275,7 +280,8 @@ def main():
         args = parser.parse_args()
         
         # Load the TOML configuration file
-        config = tomllib.load(open(args.config_path, 'rb'))
+        with open(args.config_path, 'rb') as f:
+            config = tomllib.load(f)
 
         # Run the validation function with the loaded configuration
         #print('running loaded_roads')

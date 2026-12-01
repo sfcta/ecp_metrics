@@ -5,7 +5,7 @@ import pandas as pd
 import geopandas as gpd
 from shapely.geometry import LineString
 
-from utils import write_geodf_to_format, write_to_excel
+from .utils import write_geodf_to_format, write_to_excel
 
 def add_trn_dwell(trn, cap, complex_modes, tp_hours):
     trn['vehiclesPerPeriod'] = trn['FREQ'].map(lambda x: tp_hours*60.0/x)
@@ -262,7 +262,10 @@ def od(config):
         first_key_is_worksheet=True
     )
 
-if __name__=='__main__':
+def corridor_summary(config):
+    print('testing corridor_summary')
+
+def main():
     parser = argparse.ArgumentParser(description="Process TOML configuration file for validation.")
     parser.add_argument("config_path", type=str, help="Path to the TOML configuration file.")
     
@@ -275,12 +278,17 @@ if __name__=='__main__':
         config = tomllib.load(open(args.config_path, 'rb'))
 
         # Run the validation function with the loaded configuration
-        print('running loaded_roads')
-        loaded_roads(config)
-        print('running loaded_transit')
-        loaded_transit(config)
-        print('running od')
-        od(config)
+        #print('running loaded_roads')
+        #loaded_roads(config)
+        #print('running loaded_transit')
+        #loaded_transit(config)
+        #print('running od')
+        #od(config)
+        print('running corridor_summary')
+        corridor_summary(config)
         
     else:
         print("Please supply a config file.")
+
+if __name__ == '__main__':
+    main()

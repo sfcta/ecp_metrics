@@ -143,7 +143,7 @@ def get_od_trips(idir, timeperiods, mode_num_to_name, tp_to_ifile):
 
         for mode_num, mode_name in mode_num_to_name.items():
             df = pd.DataFrame()
-            df['otaz'] = np.tile(range(1,zones), zones)
+            df['otaz'] = np.tile(range(1,zones+1), zones)
             temp = pd.DataFrame.from_records(trip[str(mode_num)][:,:]).melt()
             df['dtaz'] = temp['variable'].astype(int) + 1
             df['timeperiod'] = tp

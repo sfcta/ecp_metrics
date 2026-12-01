@@ -35,6 +35,9 @@ def add_trn_geometry(trn, nodes, crs):
 def loaded_roads(config):
     idir = Path(config['loaded_roads']['idir'])
     odir = Path(config['loaded_roads']['odir'])
+    idir.mkdir(parents=True, exist_ok=True)
+    odir.mkdir(parents=True, exist_ok=True)
+
     timeperiods = config['timeperiods']
     tp_to_ifile = config['loaded_roads']['tp_to_ifile']
     tp_to_ofile_root = config['loaded_roads']['tp_to_ofile_root']
@@ -77,6 +80,9 @@ def loaded_roads(config):
 def loaded_transit(config):
     idir = Path(config['loaded_transit']['idir'])
     odir = Path(config['loaded_transit']['odir'])
+    idir.mkdir(parents=True, exist_ok=True)
+    odir.mkdir(parents=True, exist_ok=True)
+
     timeperiods = config['timeperiods']
     tp_to_ifile = config['loaded_transit']['tp_to_ifile']
     tp_to_ofile_root = config['loaded_transit']['tp_to_ofile_root']
@@ -262,25 +268,46 @@ def od(config):
         first_key_is_worksheet=True
     )
 
-if __name__=='__main__':
-    parser = argparse.ArgumentParser(description="Process TOML configuration file for validation.")
-    parser.add_argument("config_path", type=str, help="Path to the TOML configuration file.")
-    
-    # Check if the script is running in an interactive environment or not
-    if len(sys.argv) > 1:
-        # Running from command line, use the provided argument
-        args = parser.parse_args()
-        
-        # Load the TOML configuration file
-        config = tomllib.load(open(args.config_path, 'rb'))
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(
+        description="Process TOML configuration file for validation."
+    )
 
-        # Run the validation function with the loaded configuration
-        print('running loaded_roads')
-        loaded_roads(config)
-        print('running loaded_transit')
-        loaded_transit(config)
-        print('running od')
-        od(config)
-        
+    parser.add_argument(
+        "config_path",
+        type=str,
+        help="Path to the TOML configuration file."
+    )
+
+    if len(sys.argv) > 1:
+        args = parser.parse_args()
+
+        with open(args.config_path, 'rb') as f:
+            config = tomllib.load(f)
+
+        # Available modules
+        module_functions = {
+            'loaded_roads': loaded_roads,
+            'loaded_transit': loaded_transit,
+            'od': od
+        }
+
+        # Run all modules by default if not specified
+        modules = config.get(
+            'modules',
+            ['loaded_roads', 'loaded_transit', 'od']
+        )
+
+        # Validate module names
+        for module in modules:
+            if module not in module_functions:
+                raise ValueError(f'Unknown module: {module}')
+
+        # Run selected modules
+        for module in modules:
+            print(f'running {module}')
+            module_functions[module](config)
+            print(f'finished {module}')
+
     else:
         print("Please supply a config file.")

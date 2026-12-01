@@ -1,3 +1,7 @@
+### use https://github.com/sfcta/ecp_metrics/blob/main/src/ecp_metrics/ecp_metrics.py
+
+modules = ['loaded_roads', 'loaded_transit', 'od']  ##select the module(s) you want to run 
+
 modelrun = 'X:/Projects/ECP/Run19_2023_ECP'
 nodes = 'Q:/Model Development/CHAMP7CE/Scenarios/Run19_2023_ECP/RunRecord/cube_export/nodes.shp'
 freeflow='X:/Projects/ECP/Run19_2023_ECP/freeflow.shp'

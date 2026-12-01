@@ -36,7 +36,7 @@ dependencies = [
 ]
 
 [package.dev-dependencies]
-lint = [
+dev = [
     { name = "ruff" },
     { name = "ty" },
 ]
@@ -51,7 +51,7 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-lint = [
+dev = [
     { name = "ruff", specifier = ">=0.17.3" },
     { name = "ty", specifier = ">=0.0.96" },
 ]

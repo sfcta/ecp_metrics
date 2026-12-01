@@ -33,8 +33,8 @@ def _write_table_to_worksheet(wb, ws_name, table_data):
         start_col_index = title_col
         start_col_data = title_col
         
-        if isinstance(df.index, pd.MultiIndex):
-            start_col_data += df.index.nlevels
+        # Works for MultiIndex and regular index
+        start_col_data += df.index.nlevels
         
         #while isinstance(ws.cell(row=start_row, column=start_col_data), MergedCell):
         #    start_col_data += 1

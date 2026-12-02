@@ -162,8 +162,7 @@ EV = 'SFPTEV.h5'
 [corridor]
 idir='X:/Projects/ECP/40_2050_Post_Construction_s1'
 idir_daysim = 'daysim/abm_output1'
-#odir='Q:/Model Projects/ECP/model_runs/40_2050_Post_Construction_s1'
-odir = './results'
+odir='Q:/Model Projects/ECP/model_runs/40_2050_Post_Construction_s1'
 ofile='Corridor_Summary_40_2050_Post_Construction_s1.xlsx'
 template = './templates/Corridor Summary Template.xlsx'
 segments = ['To/From','Within','To/From/Within']

@@ -1,0 +1,11 @@
+{
+    "configurations": [
+        {
+            "name": "Debug ecp_metrics with config_01_2023_Base.toml",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "ecp_metrics",
+            "args": ["config/config_01_2023_Base.toml"]
+        }
+    ]
+}

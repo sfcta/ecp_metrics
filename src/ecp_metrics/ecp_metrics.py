@@ -1,11 +1,16 @@
-import sys, argparse, tomllib, h5py
+import argparse
+import sys
+import tomllib
 from pathlib import Path
+
+import geopandas as gpd
+import h5py
 import numpy as np
 import pandas as pd
-import geopandas as gpd
 from shapely.geometry import LineString
 
-from utils import write_geodf_to_format, write_to_excel
+from .utils import write_geodf_to_format, write_to_excel
+
 
 def add_trn_dwell(trn, cap, complex_modes, tp_hours):
     trn['vehiclesPerPeriod'] = trn['FREQ'].map(lambda x: tp_hours*60.0/x)
@@ -98,7 +103,7 @@ def loaded_transit(config):
         
         f = f.loc[f['MODE'].ge(11)]
         if len(f.loc[~f['A'].isin(nodes['N'])]) > 0:
-            raise Exception('some nodes not found')
+            raise Exception('some nodes not found')  # noqa: TRY002
 
         daily_dfs.append(f[daily_info_columns + daily_sum_columns])
         # dwell and moving time
@@ -262,7 +267,122 @@ def od(config):
         first_key_is_worksheet=True
     )
 
-if __name__=='__main__':
+def link_drive_transit_trips(trip):
+    if 'otaz_drive' in trip.columns:
+        return
+    
+    df = trip.copy()
+    dtrn_df = df.loc[df['dpurp']==10,]
+    dtrn_df.loc[:,'tseg'] += 1
+    dtrn_df = dtrn_df[['hhno','pno','day','tour','half','tseg','otaz','opurp']]
+    dtrn_df  = dtrn_df.rename(columns={'otaz':'otaz_drive','opurp':'opurp_drive'})
+    df = df.loc[df['dpurp']!=10,]
+    df = df.merge(dtrn_df, on=['hhno','pno','day','tour','half','tseg'], how='left')
+    df.loc[df['opurp']==10, 'otaz'] = df.loc[df['opurp']==10, 'otaz_drive']
+    df.loc[df['opurp']==10, 'mode'] = 7
+    df.loc[df['opurp']==10, 'opurp'] = df.loc[df['opurp']==10, 'opurp_drive']
+
+    return df
+
+def get_corridor_trip(idir_daysim, taz_to_dist, mode_num_to_name, purp_num_to_name, deptm_to_tp):
+    trip = pd.read_csv(idir_daysim / '_trip_2.dat', sep='\t')
+    trip = link_drive_transit_trips(trip)
+    trip = pd.merge(
+        trip, 
+        taz_to_dist.rename(columns={'TAZ':'otaz','DIST':'odist','DISTNAME':'odistname'}),
+        how='left'
+    )
+    trip = pd.merge(
+        trip, 
+        taz_to_dist.rename(columns={'TAZ':'dtaz','DIST':'ddist','DISTNAME':'ddistname'}),
+        how='left'
+    )
+    trip['mode_simple'] = trip['mode'].map(lambda x: 6 if x in [6,7,8] else x)
+    trip['mode_name'] = trip['mode'].map(lambda x: mode_num_to_name[str(x)])
+    trip['dpurp_name'] = trip['dpurp'].map(lambda x: purp_num_to_name[str(x)])
+    trip['tp'] = trip['deptm'].map(lambda x: convert_deptm_to_tp(x, deptm_to_tp))
+
+    return trip
+
+def convert_deptm_to_tp(x, deptm_to_tp):
+    for tp, (begin, end) in deptm_to_tp.items():
+        does_match_daytime = begin <= end and begin <= x <= end
+        does_match_overnight = begin > end and (x >= begin or x <= end)
+        if does_match_daytime or does_match_overnight:
+            break
+    else:
+        raise ValueError(f"Departure time {x} is not in a time period")
+    
+    return tp
+
+def corridor(config):
+    idir = Path(config['corridor']['idir'])
+    idir_daysim = idir / config['corridor']['idir_daysim']
+    odir = Path(config['corridor']['odir'])
+    ofile = odir / config['corridor']['ofile']
+    mode_num_to_name = config['corridor']['mode_num_to_name']
+    purp_num_to_name = config['corridor']['purp_num_to_name']
+    deptm_to_tp = config['corridor']['deptm_to_tp']
+    dist_name_to_nums = config['corridor']['dist_name_to_nums']
+    segments = config['corridor']['segments']
+    ordered_modes = config['corridor']['ordered_modes']
+    ordered_purps = config['corridor']['ordered_purps']
+    template = config['corridor']['template']
+
+    taz_to_dist = pd.read_csv(config['taz_to_dist'], usecols=['TAZ','DIST','DISTNAME'])
+
+    trip = get_corridor_trip(
+        idir_daysim, taz_to_dist, mode_num_to_name, purp_num_to_name, deptm_to_tp)
+
+    table_data = {}
+    for tp in ['Daily','EA','AM','MD','PM','EV']:
+        table_data[tp] = {}
+        for dist_name, dist_nums in dist_name_to_nums.items():
+            mode_table_name = f'{tp} {dist_name} Trips and Mode Share'
+            purp_table_name = f'{tp} {dist_name} Trips and Purpose Share'
+
+            if tp == 'Daily':
+                t = trip['tp'].isin(['EA','AM','MD','PM','EV'])
+            else:
+                t = trip['tp'].eq(tp)
+                
+            o = trip['odist'].isin(dist_nums)
+            d = trip['ddist'].isin(dist_nums)
+            
+            mode_df = pd.DataFrame(index=ordered_modes, columns=segments, data=0.0)
+            purp_df = pd.DataFrame(index=ordered_purps, columns=segments, data=0.0)
+
+            for segment in segments:
+                if segment == 'To/From':
+                    mask = t & ((o & ~d) | (~o & d))
+                elif segment == 'Within':
+                    mask = t & (o & d)
+                elif segment == 'To/From/Within':
+                    mask = t & (o | d)
+
+                mode_agg = (
+                    trip
+                    .loc[mask]
+                    .groupby('mode_name')
+                    .agg({'trexpfac':'sum'})
+                    .rename(columns={'trexpfac':segment})
+                )
+                mode_df.update(mode_agg)
+
+                purp_agg = (
+                    trip
+                    .loc[mask]
+                    .groupby('dpurp_name')
+                    .agg({'trexpfac':'sum'})
+                    .rename(columns={'trexpfac':segment})
+                )
+                purp_df.update(purp_agg)
+            table_data[tp][mode_table_name] = mode_df
+            table_data[tp][purp_table_name] = purp_df
+    
+    write_to_excel(template, ofile, table_data, True)
+
+def main():
     parser = argparse.ArgumentParser(description="Process TOML configuration file for validation.")
     parser.add_argument("config_path", type=str, help="Path to the TOML configuration file.")
     
@@ -272,7 +392,8 @@ if __name__=='__main__':
         args = parser.parse_args()
         
         # Load the TOML configuration file
-        config = tomllib.load(open(args.config_path, 'rb'))
+        with open(args.config_path, 'rb') as f:
+            config = tomllib.load(f)
 
         # Run the validation function with the loaded configuration
         print('running loaded_roads')
@@ -281,6 +402,11 @@ if __name__=='__main__':
         loaded_transit(config)
         print('running od')
         od(config)
+        print('running corridor_summary')
+        corridor(config)
         
     else:
         print("Please supply a config file.")
+
+if __name__ == '__main__':
+    main()

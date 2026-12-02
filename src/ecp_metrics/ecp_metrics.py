@@ -396,12 +396,12 @@ def main():
             config = tomllib.load(f)
 
         # Run the validation function with the loaded configuration
-        #print('running loaded_roads')
-        #loaded_roads(config)
-        #print('running loaded_transit')
-        #loaded_transit(config)
-        #print('running od')
-        #od(config)
+        print('running loaded_roads')
+        loaded_roads(config)
+        print('running loaded_transit')
+        loaded_transit(config)
+        print('running od')
+        od(config)
         print('running corridor_summary')
         corridor(config)
         

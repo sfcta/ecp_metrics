@@ -10,6 +10,7 @@ MD = 6.5
 PM = 3
 EV = 8.5
 
+
 [loaded_roads]
 idir='Q:/Model Projects/ECP/model_runs/01_2023_Base/loaded_roads/sumvol'
 odir="Q:/Model Projects/ECP/model_runs/01_2023_Base/loaded_roads"
@@ -156,3 +157,65 @@ EV = 'SFPTEV.h5'
 'WFERD' = 'TRANSIT'
 'WBARD' = 'TRANSIT'
 'TAXI' = 'TNC'
+
+
+[corridor]
+idir='X:/Projects/ECP/40_2050_Post_Construction_s1'
+idir_daysim = 'daysim/abm_output1'
+odir='Q:/Model Projects/ECP/model_runs/40_2050_Post_Construction_s1'
+ofile='Corridor_Summary_40_2050_Post_Construction_s1.xlsx'
+template = './templates/Corridor Summary Template.xlsx'
+segments = ['To/From','Within','To/From/Within']
+ordered_modes = [
+    'Drive Alone',
+    'Shared Ride 2',
+    'Shared Ride 3+',
+    'TNC',
+    'Transit',
+    'Bike',
+    'Walk'    
+]
+ordered_purps = [
+    'Home',
+    'Work',
+    'School',
+    'Escort',
+    'Personal Business',
+    'Shop',
+    'Meal',
+    'Social/Recreational'
+]
+
+[corridor.dist_name_to_nums]
+'North Embarcadero' = [14]
+'Mid Embarcadero' = [15]
+'South Embarcadero' = [16]
+'Embarcadero' = [14, 15, 16]
+
+[corridor.mode_num_to_name]
+1 = 'Walk'
+2 = 'Bike'
+3 = 'Drive Alone'
+4 = 'Shared Ride 2'
+5 = 'Shared Ride 3+'
+6 = 'Transit'
+7 = 'Transit'
+8 = 'Transit'
+9 = 'TNC'
+
+[corridor.purp_num_to_name]
+0 = 'Home'
+1 = 'Work'
+2 = 'School'
+3 = 'Escort'
+4 = 'Personal Business'
+5 = 'Shop'
+6 = 'Meal'
+7 = 'Social/Recreational'
+
+[corridor.deptm_to_tp]
+EA = [180, 359]
+AM = [360, 539]
+MD = [540, 929]
+PM = [930, 1109]
+EV = [1110, 179]

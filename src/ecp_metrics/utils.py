@@ -47,7 +47,7 @@ def _write_table_to_worksheet(wb, ws_name, table_data):
                 for j, value in enumerate(idx):
                     ws.cell(row=start_row + i, column=start_col_index+j, value=value)
             else:
-                ws.cell(row=start_row + i, column=start_col_index+j, value=idx)
+                ws.cell(row=start_row + i, column=start_col_index, value=idx)
 
         # Write DataFrame columns and values
         for i, (idx, row) in enumerate(df.iterrows()):

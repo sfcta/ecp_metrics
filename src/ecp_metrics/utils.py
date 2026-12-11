@@ -1,8 +1,5 @@
-from pathlib import Path
-import pandas as pd
-import geopandas as gpd
 from openpyxl import load_workbook
-from openpyxl.cell import MergedCell
+
 
 def write_geodf_to_format(df, ofile):
     if ofile.suffix == '.csv':
@@ -35,8 +32,8 @@ def _write_table_to_worksheet(wb, ws_name, table_data):
         start_col_index = title_col
         start_col_data = title_col
         
-        if isinstance(df.index, pd.MultiIndex):
-            start_col_data += df.index.nlevels
+        # Works for MultiIndex and regular index
+        start_col_data += df.index.nlevels
         
         #while isinstance(ws.cell(row=start_row, column=start_col_data), MergedCell):
         #    start_col_data += 1
@@ -47,7 +44,7 @@ def _write_table_to_worksheet(wb, ws_name, table_data):
                 for j, value in enumerate(idx):
                     ws.cell(row=start_row + i, column=start_col_index+j, value=value)
             else:
-                ws.cell(row=start_row + i, column=start_col_index+j, value=idx)
+                ws.cell(row=start_row + i, column=start_col_index, value=idx)
 
         # Write DataFrame columns and values
         for i, (idx, row) in enumerate(df.iterrows()):
@@ -75,5 +72,6 @@ def write_to_excel(template_path, output_path, table_data, first_key_is_workshee
             wb = _write_table_to_worksheet(wb, ws_name, data)
 
     # Save the updated Excel file
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     wb.save(output_path)
     print(f"Data written successfully to {output_path}")
